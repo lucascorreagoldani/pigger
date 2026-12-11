@@ -42,15 +42,13 @@
 
 ## 🐳 Infraestrutura Docker & VPS
 
-O projeto está configurado para conviver harmonicamente na VPS com outros serviços (como o ecossistema KowaMC), garantindo isolamento total de portas:
+O projeto está configurado com stack Docker dedicada e isolada (`/opt/projects/pigger` na VPS `vcguide-vps`), garantindo isolamento total de portas e redes em relação ao `vcguide`, `mail` e `shoppingmaps`:
 
-| Serviço | Porta no Host (VPS) | Porta Default | Motivo da Alteração |
+| Serviço | Porta no Host (VPS) | Porta Interna | Motivo / Isolamento |
 | :--- | :---: | :---: | :--- |
-| **Cofrinho API** | `3333` | `3000` | Evita conflito com o Painel Web e Grafana do KowaMC (porta 3000). |
-| **Cofrinho Redis** | `6380` | `6379` | Evita conflito com a instância de Redis existente do KowaMC (porta 6379). |
-| **Cofrinho Postgres** | `5433` | `5432` | Evita conflito com a instância PostgreSQL do KowaMC (porta 5432). |
-
-> **Nota para Restauração**: Se desejar restaurar qualquer serviço para sua porta padrão posteriormente, edite o mapeamento em `docker-compose.yml` (ex: de `"6380:6379"` para `"6379:6379"`).
+| **Cofrinho API** | `3500` | `3000` | HTTP IP temporário (`http://76.13.234.127:3500`); template HTTPS em `infra/nginx/api.conf.template`. |
+| **Cofrinho Postgres** | `127.0.0.1:5435` | `5432` | Banco isolado (`pigger_network`), acessível apenas via loopback local. |
+| **Cofrinho Redis** | `127.0.0.1:6382` | `6379` | Cache/sessões isolados com senha obrigatória (`pigger_network`). |
 
 ---
 
@@ -86,4 +84,4 @@ O projeto está configurado para conviver harmonicamente na VPS com outros servi
    npm install
    npm run dev
    ```
-3. Acesse a documentação Swagger em: `http://localhost:3333/docs` (ou `http://localhost:3000/docs`).
+3. Acesse a documentação Swagger em: `http://localhost:3500/docs` (ou `http://76.13.234.127:3500/docs`).

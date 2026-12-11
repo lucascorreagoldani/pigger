@@ -253,7 +253,7 @@ public struct ProfileView: View {
                         Text("Servidor de Produção VPS")
                             .font(.body)
                             .foregroundStyle(.primary)
-                        Text("Host Ryzen Dedicado (198.89.99.42:3333)")
+                        Text("Servidor VPS Dedicado (76.13.234.127:3500)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

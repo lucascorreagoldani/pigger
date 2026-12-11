@@ -1,31 +1,24 @@
-version: '3.8'
+name: pigger
 
 services:
-  # =============================================================================
-  # COFRINHO API - SERVIÇO FASTIFY BACKEND
-  # =============================================================================
+  # ===========================================================================
+  # PIGGER (COFRINHO) API - FASTIFY 5 BACKEND (ISOLATED STACK)
+  # ===========================================================================
   api:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: cofrinho-api
-    restart: always
-    # =========================================================================
-    # PORTA API ALTERADA: "3333:3000" (Porta default: "3000:3000")
-    # Motivo: Evitar conflito com os serviços existentes do KowaMC (Panel e Grafana)
-    # na VPS, que já operam e escutam na porta 3000.
-    # A API do Cofrinho pode ser acessada externamente em http://<IP>:3333.
-    # Para restaurar a porta padrão posteriormente, altere para "3000:3000".
-    # =========================================================================
+    container_name: pigger-api
+    restart: unless-stopped
     ports:
-      - "3333:3000"
+      - "${PIGGER_API_BIND:-0.0.0.0}:${PIGGER_API_PORT:-3500}:3000"
     environment:
       NODE_ENV: production
       PORT: 3000
       HOST: 0.0.0.0
-      DATABASE_URL: postgresql://${POSTGRES_USER:-cofrinho}:${POSTGRES_PASSWORD:-cofrinho_secret}@postgres:5432/${POSTGRES_DB:-cofrinho_db}
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:-cofrinho_super_secret_jwt_production_key_123456789}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pigger}:${POSTGRES_PASSWORD:-pigger_dev}@postgres:5432/${POSTGRES_DB:-pigger_db}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-pigger_redis_dev}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:-pigger_default_super_secret_jwt_change_in_production_32chars}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       REFRESH_TOKEN_EXPIRES_IN: ${REFRESH_TOKEN_EXPIRES_IN:-7d}
     depends_on:
@@ -33,72 +26,82 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 384m
     networks:
-      - cofrinho_network
+      - pigger_network
 
-  # =============================================================================
-  # BANCO DE DADOS POSTGRESQL (DEDICADO AO COFRINHO)
-  # =============================================================================
+  # ===========================================================================
+  # POSTGRESQL 16 DEDICADO AO PIGGER (LOOPBACK ONLY)
+  # ===========================================================================
   postgres:
-    image: postgres:16-alpine
-    container_name: cofrinho-postgres
-    restart: always
+    image: postgres:16.8-alpine
+    container_name: pigger-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-cofrinho}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cofrinho_secret}
-      POSTGRES_DB: ${POSTGRES_DB:-cofrinho_db}
-    # =========================================================================
-    # PORTA POSTGRESQL ALTERADA: "5433:5432" (Porta default: "5432:5432")
-    # Motivo: Evitar conflito com a instância PostgreSQL do KowaMC na VPS,
-    # que já utiliza a porta 5432 no host. Internamente na rede Docker do
-    # Cofrinho continua na porta 5432.
-    # Para restaurar a porta padrão posteriormente, altere para "5432:5432".
-    # =========================================================================
+      POSTGRES_USER: ${POSTGRES_USER:-pigger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pigger_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-pigger_db}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:${PIGGER_POSTGRES_PORT:-5435}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./backend/src/database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - pigger_postgres_data:/var/lib/postgresql/data
+      - ./backend/src/database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cofrinho} -d ${POSTGRES_DB:-cofrinho_db}" ]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pigger} -d ${POSTGRES_DB:-pigger_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 384m
     networks:
-      - cofrinho_network
+      - pigger_network
 
-  # =============================================================================
-  # CACHE & SESSÕES REDIS (DEDICADO AO COFRINHO)
-  # =============================================================================
+  # ===========================================================================
+  # REDIS 7 DEDICADO AO PIGGER (LOOPBACK ONLY + AUTH)
+  # ===========================================================================
   redis:
-    image: redis:7-alpine
-    container_name: cofrinho-redis
-    restart: always
-    # =========================================================================
-    # PORTA REDIS ALTERADA: "6380:6379" (Porta default: "6379:6379")
-    # Motivo: Evitar incompatibilidade/conflito com o Redis existente do KowaMC
-    # na VPS (o KowaMC roda na porta host 6379:6379 com o container db_redis).
-    # O Cofrinho utiliza este container dedicado para cache e sessões rápidas (<1ms).
-    # Internamente na rede cofrinho_network o serviço se conecta em redis:6379.
-    # Para restaurar a porta default posteriormente, altere para "6379:6379".
-    # =========================================================================
+    image: redis:7.4-alpine
+    container_name: pigger-redis
+    restart: unless-stopped
+    command: >
+      redis-server --requirepass "${REDIS_PASSWORD:-pigger_redis_dev}" --maxmemory 128mb --maxmemory-policy allkeys-lru --appendonly no
     ports:
-      - "6380:6379"
+      - "127.0.0.1:${PIGGER_REDIS_PORT:-6382}:6379"
     volumes:
-      - redis_data:/data
+      - pigger_redis_data:/data
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"${REDIS_PASSWORD:-pigger_redis_dev}\" redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 192m
     networks:
-      - cofrinho_network
+      - pigger_network
 
 networks:
-  cofrinho_network:
+  pigger_network:
     driver: bridge
 
 volumes:
-  postgres_data:
-  redis_data:
-
+  pigger_postgres_data:
+  pigger_redis_data:

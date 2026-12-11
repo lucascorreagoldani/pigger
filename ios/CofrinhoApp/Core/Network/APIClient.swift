@@ -125,8 +125,8 @@ private actor TokenRefreshCoordinator {
 public final class APIClient: @unchecked Sendable {
     public static let shared = APIClient()
 
-    /// URL canônica exclusiva da VPS Host Ryzen (porta 3333 no host).
-    public let baseURL: URL = URL(string: "http://198.89.99.42:3333")!
+    /// URL canônica exclusiva da VPS compartilhada (porta 3500 no host).
+    public let baseURL: URL = URL(string: "http://76.13.234.127:3500")!
     private let session: URLSession
     private let refreshCoordinator = TokenRefreshCoordinator()
 
@@ -259,7 +259,7 @@ public final class APIClient: @unchecked Sendable {
             throw appErr
         } catch let urlErr as URLError {
             if urlErr.code == .cannotConnectToHost || urlErr.code == .networkConnectionLost || urlErr.code == .cannotFindHost {
-                throw NetworkError.serverUnreachable(host: "VPS Cofrinho (\(baseURL.host ?? "198.89.99.42"):3333)")
+                throw NetworkError.serverUnreachable(host: "VPS Cofrinho (\(baseURL.host ?? "76.13.234.127"):3500)")
             } else if urlErr.code == .timedOut {
                 throw NetworkError.timeout
             } else if urlErr.code == .notConnectedToInternet {

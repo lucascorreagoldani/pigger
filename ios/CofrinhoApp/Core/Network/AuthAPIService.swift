@@ -208,7 +208,7 @@ public struct ProblemDetailsDTO: Codable, Sendable {
 }
 
 /// Cliente de rede para os serviços de autenticação e preferências da API do Cofrinho.
-/// Conecta-se exclusivamente ao backend de produção na VPS dedicada (198.89.99.42:3333).
+/// Conecta-se ao backend de produção na VPS (76.13.234.127:3500).
 public final class AuthAPIService: Sendable {
     public static let shared = AuthAPIService()
 
