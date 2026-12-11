@@ -143,6 +143,20 @@ export async function buildApp() {
     });
   });
 
+  /* Rota raiz amigável */
+  app.get('/', async () => ({
+    service: 'pigger-api',
+    name: 'Cofrinho API',
+    status: 'ok',
+    version: '1.0.0',
+    endpoints: {
+      health: '/health',
+      docs: '/docs',
+      publicTime: '/v1/public/time',
+      publicEnums: '/v1/public/enums',
+    },
+  }));
+
   /* Rota de Health Check */
   app.get('/health', async () => {
     const [dbOk, redisOk] = await Promise.all([

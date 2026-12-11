@@ -15,6 +15,18 @@ describe('Testes de Contrato da API REST (RFC 9457 e Zod)', async () => {
     await app.close();
   });
 
+  test('GET / deve retornar 200 OK com metadados do serviço', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/',
+    });
+
+    assert.strictEqual(response.statusCode, 200);
+    const body = JSON.parse(response.body);
+    assert.strictEqual(body.service, 'pigger-api');
+    assert.strictEqual(body.status, 'ok');
+  });
+
   test('GET /health deve retornar 200 OK com status da aplicação', async () => {
     const response = await app.inject({
       method: 'GET',
