@@ -42,7 +42,7 @@ jobs:
 
       - name: Empacotar Artefatos de Produção
         run: |
-          echo "📦 Empacotando stack isolada para /opt/projects/pigger..."
+          echo "📦 Empacotando stack isolada para /opt/novectrum/cofrinho..."
           tar -czf pigger.tar.gz \
             backend/src/ \
             backend/package*.json \
@@ -60,7 +60,7 @@ jobs:
           retention-days: 1
 
   # =========================================================================
-  # 2. DEPLOY ISOLADO NA VPS (76.13.234.127 — /opt/projects/pigger)
+  # 2. DEPLOY ISOLADO NA VPS (76.13.234.127 — /opt/novectrum/cofrinho)
   # =========================================================================
   deploy-vps:
     name: Deploy na VPS (vcguide-vps)
@@ -106,11 +106,13 @@ jobs:
         run: |
           ssh vps << 'ENDSSH'
             set -euo pipefail
-            echo "Preparando diretorio /opt/projects/pigger..."
-            mkdir -p /opt/projects/pigger
-            tar -xzf /tmp/pigger.tar.gz -C /opt/projects/pigger
+            echo "Preparando diretorio /opt/novectrum/cofrinho..."
+            mkdir -p /opt/novectrum/cofrinho
+            tar -xzf /tmp/pigger.tar.gz -C /opt/novectrum/cofrinho
             rm -f /tmp/pigger.tar.gz
-            cd /opt/projects/pigger
+            cd /opt/novectrum/cofrinho
+            ln -sfn /opt/novectrum/cofrinho /opt/novectrum/cofrinho
+            ln -sfn /opt/novectrum/cofrinho /opt/projects/cofrinho
 
             if [ ! -f .env ]; then
               echo "Gerando .env exclusivo com credenciais fortes no primeiro deploy..."

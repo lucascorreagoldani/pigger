@@ -42,7 +42,7 @@
 
 ## 🐳 Infraestrutura Docker & VPS
 
-O projeto está configurado com stack Docker dedicada e isolada (`/opt/projects/pigger` na VPS `vcguide-vps`), garantindo isolamento total de portas e redes em relação ao `vcguide`, `mail` e `shoppingmaps`:
+O projeto está configurado com stack Docker dedicada e isolada (`/opt/novectrum/cofrinho` na VPS `vps-kvm2-novectrum`), garantindo isolamento total de portas e redes em relação ao `vcguide`, `mail` e `shoppingmaps`:
 
 | Serviço | Porta no Host (VPS) | Porta Interna | Motivo / Isolamento |
 | :--- | :---: | :---: | :--- |
